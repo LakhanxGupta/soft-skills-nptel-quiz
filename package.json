@@ -1,0 +1,10 @@
+{
+  "name": "soft-skills-nptel-quiz",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Practice quiz for the NPTEL Soft Skills course",
+  "scripts": {
+    "dev": "python3 -m http.server ${PORT:-8765} --bind ${HOST:-0.0.0.0}",
+    "start": "npm run dev"
+  }
+}
