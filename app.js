@@ -13,7 +13,7 @@
       const s = JSON.parse(localStorage.getItem(KEY));
       if (s && Array.isArray(s.quizzes)) return clean(s);
     } catch (e) { /* ignore */ }
-    return { quizzes: [], flags: {} };
+    return { quizzes: [], flags: {}, seeded: [] };
   }
   function clean(s) {
     const flags = s.flags && typeof s.flags === 'object' ? s.flags : {};
@@ -22,9 +22,22 @@
       const order = z.order.filter(id => BY_ID[id] && z.perm[id]);
       return { ...z, order };
     }).filter(z => z.order.length);
-    return { quizzes, flags };
+    const seeded = Array.isArray(s.seeded) ? s.seeded.filter(id => typeof id === 'string') : [];
+    return { quizzes, flags, seeded };
+  }
+  // Add the bundled shared flags once each, so a question you unflag stays unflagged.
+  function seedShared(s) {
+    const done = new Set(s.seeded);
+    let added = false;
+    for (const id of window.SHARED_FLAGS || []) {
+      if (!BY_ID[id] || done.has(id)) continue;
+      if (!s.flags[id]) s.flags[id] = Date.now();
+      s.seeded.push(id); added = true;
+    }
+    return added;
   }
   let store = load();
+  if (seedShared(store)) { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* ignore */ } }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { toast('Could not save progress in this browser'); }
     updateFlagCount();
@@ -179,7 +192,7 @@
       f.text().then(t => {
         const s = JSON.parse(t);
         if (!s || !Array.isArray(s.quizzes)) throw new Error('bad file');
-        store = clean(s); save(); toast('Backup imported'); viewHome();
+        store = clean(s); seedShared(store); save(); toast('Backup imported'); viewHome();
       }).catch(() => toast('That file is not a valid backup'));
     };
   }
